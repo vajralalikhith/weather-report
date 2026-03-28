@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Monitoring Station</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111927;
+            --accent-cyan: #00d4aa;
+            --accent-orange: #ff6b35;
+            --accent-blue: #3b82f6;
+            --text-primary: #e8f4f8;
+            --text-secondary: #8ba3b8;
+            --glass-bg: rgba(17, 25, 39, 0.7);
+            --glass-border: rgba(0, 212, 170, 0.2);
+        }
+
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Opening Animation Overlay */
+        #opening-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .opening-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+        }
+
+        /* Sun Animation */
+        .sun-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            animation: sunAppear 1.5s ease-out 0.3s forwards;
+        }
+
+        .sun-core {
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #ffd93d 0%, #ff9500 50%, #ff6b35 100%);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 60px rgba(255, 217, 61, 0.8),
+                0 0 120px rgba(255, 149, 0, 0.5),
+                0 0 180px rgba(255, 107, 53, 0.3);
+            animation: sunPulse 2s ease-in-out infinite;
+        }
+
+        .sun-ray {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 0;
+            background: linear-gradient(to top, transparent, #ffd93d);
+            transform-origin: center 100px;
+            animation: rayGrow 1s ease-out forwards;
+        }
+
+        @keyframes sunAppear {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes sunPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes rayGrow {
+            0% { height: 0; opacity: 0; }
+            100% { height: 60px; opacity: 1; }
+        }
+
+        /* Cloud Animation */
+        .cloud {
+            position: absolute;
+            opacity: 0;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+        }
+
+        .cloud-body {
+            background: linear-gradient(180deg, #f0f4f8 0%, #c9d6df 100%);
+            border-radius: 100px;
+            position: relative;
+        }
+
+        .cloud-1 {
+            top: 20%;
+            left: -100px;
+            animation: cloudFloat1 2s ease-out 0.8s forwards;
+        }
+
+        .cloud-1 .cloud-body {
+            width: 120px;
+            height: 40px;
+        }
+
+        .cloud-1 .cloud-body::before {
+            content: '';
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: inherit;
+            border-radius: 50%;
+            top: -25px;
+            left: 20px;
+        }
+
+        .cloud-1 .cloud-body::after {
+            content: '';
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: inherit;
+            border-radius: 50%;
+            top: -15px;
+            left: 60px;
+        }
+
+        .cloud-2 {
+            top: 60%;
+            right: -100px;
+            animation: cloudFloat2 2s ease-out 1s forwards;
+        }
+
+        .cloud-2 .cloud-body {
+            width: 100px;
+            height: 35px;
+        }
+
+        .cloud-2 .cloud-body::before {
+            content: '';
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: inherit;
+            border-radius: 50%;
+            top: -22px;
+            left: 15px;
+        }
+
+        .cloud-2 .cloud-body::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: inherit;
+            border-radius: 50%;
+            top: -12px;
+            left: 50px;
+        }
+
+        @keyframes cloudFloat1 {
+            0% { opacity: 0; left: -100px; }
+            100% { opacity: 1; left: 20px; }
+        }
+
+        @keyframes cloudFloat2 {
+            0% { opacity: 0; right: -100px; }
+            100% { opacity: 1; right: 20px; }
+        }
+
+        /* Rain Animation */
+        .rain-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .raindrop {
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: linear-gradient(to bottom, transparent, #00d4aa);
+            border-radius: 0 0 2px 2px;
+            opacity: 0;
+            animation: rainFall 1s linear infinite;
+        }
+
+        @keyframes rainFall {
+            0% { transform: translateY(-100px); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(400px); opacity: 0; }
+        }
+
+        /* Title Animation */
+        .opening-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 0.3em;
+            margin-top: 50px;
+            opacity: 0;
+            animation: titleFadeIn 1s ease-out 1.5s forwards;
+            background: linear-gradient(135deg, var(--accent-cyan), #00ff88, var(--accent-cyan));
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleFadeIn 1s ease-out 1.5s forwards, gradientShift 3s ease-in-out infinite;
+        }
+
+        @keyframes titleFadeIn {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .opening-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 15px;
+            opacity: 0;
+            animation: titleFadeIn 1s ease-out 1.8s forwards;
+            letter-spacing: 0.2em;
+        }
+
+        /* Loading Bar */
+        .loading-bar {
+            width: 200px;
+            height: 3px;
+            background: rgba(0, 212, 170, 0.2);
+            border-radius: 3px;
+            margin-top: 30px;
+            overflow: hidden;
+            opacity: 0;
+            animation: titleFadeIn 0.5s ease-out 2s forwards;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), #00ff88);
+            border-radius: 3px;
+            animation: loadingProgress 2s ease-in-out 2.2s forwards;
+        }
+
+        @keyframes loadingProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        /* Fade out overlay */
+        .overlay-fade-out {
+            animation: fadeOut 0.8s ease-out forwards;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+
+        /* Main App Container */
+        #app {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        #app.visible {
+            display: block;
+            animation: appFadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes appFadeIn {
+            0% { opacity: 0; transform: scale(0.98); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Background Canvas */
+        #weather-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(10, 15, 26, 0.9) 0%, transparent 100%);
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-cyan), #00ff88);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: logoSpin 10s linear infinite;
+        }
+
+        @keyframes logoSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .location-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .location-input {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: var(--text-primary);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 0.95rem;
+            width: 250px;
+            transition: all 0.3s ease;
+        }
+
+        .location-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.2);
+        }
+
+        .location-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        /* Animated Button */
+        .btn {
+            position: relative;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Exo 2', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), #00ff88);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 212, 170, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0);
+            animation: rippleEffect 0.6s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Main Content */
+        main {
+            position: relative;
+            z-index: 10;
+            padding: 20px 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Weather Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+            opacity: 0.5;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 212, 170, 0.4);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Current Weather Card */
+        .current-weather {
+            text-align: center;
+        }
+
+        .weather-icon-large {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .weather-icon-large svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Animated Weather Icons */
+        .sun-icon {
+            animation: sunRotate 20s linear infinite;
+        }
+
+        @keyframes sunRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .cloud-icon {
+            animation: cloudBob 3s ease-in-out infinite;
+        }
+
+        @keyframes cloudBob {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+        }
+
+        .rain-icon-drop {
+            animation: dropFall 1s ease-in infinite;
+        }
+
+        @keyframes dropFall {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(20px); opacity: 0; }
+        }
+
+        .temperature {
+            font-family: 'Orbitron', monospace;
+            font-size: 5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .temperature-unit {
+            font-size: 2rem;
+            vertical-align: top;
+        }
+
+        .weather-description {
+            font-size: 1.4rem;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+            margin-bottom: 25px;
+        }
+
+        .location-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1rem;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .detail-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 212, 170, 0.05);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .detail-item:hover {
+            background: rgba(0, 212, 170, 0.1);
+            transform: scale(1.05);
+        }
+
+        .detail-icon {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 10px;
+            color: var(--accent-cyan);
+        }
+
+        .detail-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* Forecast Section */
+        .forecast-section {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, var(--accent-cyan), #00ff88);
+            border-radius: 2px;
+        }
+
+        /* Hourly Forecast */
+        .hourly-forecast {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 10px 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-cyan) var(--glass-bg);
+        }
+
+        .hourly-forecast::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .hourly-forecast::-webkit-scrollbar-track {
+            background: var(--glass-bg);
+            border-radius: 3px;
+        }
+
+        .hourly-forecast::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border-radius: 3px;
+        }
+
+        .hourly-item {
+            flex: 0 0 auto;
+            background: rgba(0, 212, 170, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 90px;
+            transition: all 0.3s ease;
+        }
+
+        .hourly-item:hover {
+            background: rgba(0, 212, 170, 0.15);
+            border-color: var(--accent-cyan);
+            transform: translateY(-5px);
+        }
+
+        .hourly-time {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .hourly-icon {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 10px;
+        }
+
+        .hourly-temp {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* Daily Forecast */
+        .daily-forecast {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .daily-item {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr 1fr;
+            align-items: center;
+            gap: 20px;
+            background: rgba(0, 212, 170, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 18px 25px;
+            transition: all 0.3s ease;
+        }
+
+        .daily-item:hover {
+            background: rgba(0, 212, 170, 0.1);
+            border-color: var(--accent-cyan);
+            transform: translateX(10px);
+        }
+
+        .daily-day {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .daily-condition {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .daily-icon {
+            width: 45px;
+            height: 45px;
+        }
+
+        .daily-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+        }
+
+        .daily-temps {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .temp-high {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--accent-orange);
+        }
+
+        .temp-low {
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .daily-details {
+            display: flex;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Stats Cards Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        @media (max-width: 1000px) {
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent-cyan), #00ff88);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 212, 170, 0.4);
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .stat-icon {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.2), rgba(0, 255, 136, 0.1));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-cyan);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-up {
+            color: #00ff88;
+        }
+
+        .stat-down {
+            color: #ff6b6b;
+        }
+
+        /* Unit Toggle */
+        .unit-toggle {
+            display: flex;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .unit-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .unit-btn.active {
+            background: var(--accent-cyan);
+            color: var(--bg-primary);
+        }
+
+        .unit-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgba(0, 212, 170, 0.1);
+        }
+
+        /* Weather Alert */
+        .weather-alert {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.1), rgba(255, 149, 0, 0.05));
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            border-radius: 16px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: alertPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { border-color: rgba(255, 107, 53, 0.3); }
+            50% { border-color: rgba(255, 107, 53, 0.6); }
+        }
+
+        .alert-icon {
+            width: 50px;
+            height: 50px;
+            color: var(--accent-orange);
+            flex-shrink: 0;
+        }
+
+        .alert-content h4 {
+            font-family: 'Orbitron', monospace;
+            color: var(--accent-orange);
+            margin-bottom: 5px;
+        }
+
+        .alert-content p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+                padding: 15px 20px;
+            }
+
+            main {
+                padding: 15px 20px;
+            }
+
+            .dashboard-grid {
+                gap: 20px;
+            }
+
+            .glass-card {
+                padding: 20px;
+            }
+
+            .temperature {
+                font-size: 3.5rem;
+            }
+
+            .weather-details {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+
+            .daily-item {
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+            }
+
+            .daily-condition {
+                grid-column: span 2;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Opening Animation Overlay -->
+    <div id="opening-overlay">
+        <div class="opening-container">
+            <!-- Sun -->
+            <div class="sun-container">
+                <div class="sun-core"></div>
+                <!-- Sun rays will be added by JS -->
+            </div>
+            
+            <!-- Clouds -->
+            <div class="cloud cloud-1">
+                <div class="cloud-body"></div>
+            </div>
+            <div class="cloud cloud-2">
+                <div class="cloud-body"></div>
+            </div>
+            
+            <!-- Rain Container -->
+            <div class="rain-container" id="rain-container"></div>
+        </div>
+        
+        <h1 class="opening-title">WEATHER STATION</h1>
+        <p class="opening-subtitle">REAL-TIME MONITORING SYSTEM</p>
+        <div class="loading-bar">
+            <div class="loading-progress"></div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app">
+        <canvas id="weather-canvas"></canvas>
+        
+        <header>
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </div>
+                Weather Station
+            </div>
+            
+            <div class="location-selector">
+                <input type="text" class="location-input" id="location-input" placeholder="Enter city name..." value="London">
+                <button class="btn btn-primary" id="search-btn">Search</button>
+                <div class="unit-toggle">
+                    <button class="unit-btn active" data-unit="celsius">C</button>
+                    <button class="unit-btn" data-unit="fahrenheit">F</button>
+                </div>
+            </div>
+        </header>
+        
+        <main>
+            <!-- Weather Alert (shown conditionally) -->
+            <div class="weather-alert" id="weather-alert" style="display: none;">
+                <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <div class="alert-content">
+                    <h4>Weather Advisory</h4>
+                    <p id="alert-message">Strong winds expected in your area.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <!-- Current Weather -->
+                <div class="glass-card current-weather">
+                    <div class="weather-icon-large" id="main-weather-icon">
+                        <!-- Icon will be inserted by JS -->
+                    </div>
+                    <div class="temperature" id="main-temp">--<span class="temperature-unit">°</span></div>
+                    <div class="weather-description" id="weather-desc">Loading weather data...</div>
+                    <div class="location-name" id="location-display">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span>--</span>
+                    </div>
+                    
+                    <div class="weather-details">
+                        <div class="detail-item">
+                            <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                            <div class="detail-value" id="feels-like">--°</div>
+                            <div class="detail-label">Feels Like</div>
+                        </div>
+                        <div class="detail-item">
+                            <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                            </svg>
+                            <div class="detail-value" id="humidity">--%</div>
+                            <div class="detail-label">Humidity</div>
+                        </div>
+                        <div class="detail-item">
+                            <svg class="detail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+                            </svg>
+                            <div class="detail-value" id="wind-speed">-- km/h</div>
+                            <div class="detail-label">Wind Speed</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Forecast Section -->
+                <div class="forecast-section">
+                    <!-- Hourly Forecast -->
+                    <div class="glass-card">
+                        <h3 class="section-title">24-Hour Forecast</h3>
+                        <div class="hourly-forecast" id="hourly-forecast">
+                            <!-- Hourly items will be inserted by JS -->
+                        </div>
+                    </div>
+                    
+                    <!-- 7-Day Forecast -->
+                    <div class="glass-card">
+                        <h3 class="section-title">7-Day Forecast</h3>
+                        <div class="daily-forecast" id="daily-forecast">
+                            <!-- Daily items will be inserted by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 18a5 5 0 0 0-10 0"/>
+                                <line x1="12" y1="9" x2="12" y2="2"/>
+                                <line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/>
+                                <line x1="1" y1="18" x2="3" y2="18"/>
+                                <line x1="21" y1="18" x2="23" y2="18"/>
+                                <line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/>
+                                <line x1="23" y1="22" x2="1" y2="22"/>
+                                <polyline points="16 5 12 1 8 5"/>
+                            </svg>
+                        </div>
+                        <span class="stat-label">Sunrise</span>
+                    </div>
+                    <div class="stat-value" id="sunrise">--:--</div>
+                    <div class="stat-change stat-up">Morning</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 18a5 5 0 0 0-10 0"/>
+                                <line x1="12" y1="9" x2="12" y2="2"/>
+                                <line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/>
+                                <line x1="1" y1="18" x2="3" y2="18"/>
+                                <line x1="21" y1="18" x2="23" y2="18"/>
+                                <line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/>
+                                <line x1="23" y1="22" x2="1" y2="22"/>
+                                <polyline points="8 5 12 9 16 5"/>
+                            </svg>
+                        </div>
+                        <span class="stat-label">Sunset</span>
+                    </div>
+                    <div class="stat-value" id="sunset">--:--</div>
+                    <div class="stat-change stat-down">Evening</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="2" x2="12" y2="6"/>
+                                <line x1="12" y1="18" x2="12" y2="22"/>
+                                <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/>
+                                <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/>
+                                <line x1="2" y1="12" x2="6" y2="12"/>
+                                <line x1="18" y1="12" x2="22" y2="12"/>
+                                <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/>
+                                <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+                            </svg>
+                        </div>
+                        <span class="stat-label">UV Index</span>
+                    </div>
+                    <div class="stat-value" id="uv-index">--</div>
+                    <div class="stat-change" id="uv-level">Moderate</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                            </svg>
+                        </div>
+                        <span class="stat-label">Visibility</span>
+                    </div>
+                    <div class="stat-value" id="visibility">-- km</div>
+                    <div class="stat-change stat-up" id="visibility-status">Clear</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ==================== Opening Animation ====================
+        function createOpeningAnimation() {
+            const sunContainer = document.querySelector('.sun-container');
+            const rainContainer = document.getElementById('rain-container');
+            
+            // Create sun rays
+            for (let i = 0; i < 12; i++) {
+                const ray = document.createElement('div');
+                ray.className = 'sun-ray';
+                ray.style.transform = `rotate(${i * 30}deg)`;
+                ray.style.animationDelay = `${0.5 + i * 0.05}s`;
+                sunContainer.appendChild(ray);
+            }
+            
+            // Create raindrops
+            for (let i = 0; i < 20; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'raindrop';
+                drop.style.left = `${Math.random() * 100}%`;
+                drop.style.animationDelay = `${1.5 + Math.random() * 0.5}s`;
+                drop.style.animationDuration = `${0.8 + Math.random() * 0.4}s`;
+                rainContainer.appendChild(drop);
+            }
+        }
+
+        // ==================== Button Animations ====================
+        function setupButtonAnimations() {
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    const ripple = document.createElement('span');
+                    ripple.className = 'ripple';
+                    const rect = this.getBoundingClientRect();
+                    ripple.style.left = `${e.clientX - rect.left}px`;
+                    ripple.style.top = `${e.clientY - rect.top}px`;
+                    this.appendChild(ripple);
+                    setTimeout(() => ripple.remove(), 600);
+                });
+            });
+        }
+
+        // ==================== Weather Icons SVG ====================
+        const weatherIcons = {
+            'clear': `
+                <svg class="sun-icon" viewBox="0 0 100 100">
+                    <defs>
+                        <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" style="stop-color:#ffd93d"/>
+                            <stop offset="100%" style="stop-color:#ff9500"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="20" fill="url(#sunGrad)"/>
+                    ${[...Array(8)].map((_, i) => `
+                        <line x1="50" y1="${15 + (i % 2) * 5}" x2="50" y2="5" 
+                              stroke="#ffd93d" stroke-width="3" stroke-linecap="round"
+                              transform="rotate(${i * 45}, 50, 50)"/>
+                    `).join('')}
+                </svg>
+            `,
+            'partly-cloudy': `
+                <svg viewBox="0 0 100 100">
+                    <circle cx="35" cy="40" r="15" fill="#ffd93d"/>
+                    ${[...Array(6)].map((_, i) => `
+                        <line x1="35" y1="18" x2="35" y2="10" 
+                              stroke="#ffd93d" stroke-width="2" stroke-linecap="round"
+                              transform="rotate(${i * 60}, 35, 40)"/>
+                    `).join('')}
+                    <g class="cloud-icon">
+                        <ellipse cx="60" cy="55" rx="25" ry="15" fill="#f0f4f8"/>
+                        <circle cx="45" cy="50" r="12" fill="#f0f4f8"/>
+                        <circle cx="65" cy="48" r="10" fill="#f0f4f8"/>
+                    </g>
+                </svg>
+            `,
+            'cloudy': `
+                <svg viewBox="0 0 100 100">
+                    <g class="cloud-icon">
+                        <ellipse cx="50" cy="50" rx="30" ry="18" fill="#c9d6df"/>
+                        <circle cx="30" cy="45" r="15" fill="#c9d6df"/>
+                        <circle cx="55" cy="42" r="12" fill="#f0f4f8"/>
+                        <circle cx="70" cy="48" r="10" fill="#c9d6df"/>
+                    </g>
+                </svg>
+            `,
+            'rain': `
+                <svg viewBox="0 0 100 100">
+                    <ellipse cx="50" cy="35" rx="25" ry="15" fill="#8ba3b8"/>
+                    <circle cx="35" cy="30" r="10" fill="#8ba3b8"/>
+                    <circle cx="60" cy="28" r="8" fill="#8ba3b8"/>
+                    <line class="rain-icon-drop" x1="35" y1="55" x2="30" y2="70" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" style="animation-delay: 0s"/>
+                    <line class="rain-icon-drop" x1="50" y1="55" x2="45" y2="75" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" style="animation-delay: 0.3s"/>
+                    <line class="rain-icon-drop" x1="65" y1="55" x2="60" y2="68" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" style="animation-delay: 0.6s"/>
+                </svg>
+            `,
+            'snow': `
+                <svg viewBox="0 0 100 100">
+                    <ellipse cx="50" cy="35" rx="25" ry="15" fill="#e8f4f8"/>
+                    <circle cx="35" cy="30" r="10" fill="#e8f4f8"/>
+                    <circle cx="60" cy="28" r="8" fill="#e8f4f8"/>
+                    <circle cx="35" cy="60" r="3" fill="#e8f4f8" opacity="0.8">
+                        <animate attributeName="cy" values="55;80;55" dur="2s" repeatCount="indefinite"/>
+                    </circle>
+                    <circle cx="50" cy="65" r="3" fill="#e8f4f8" opacity="0.8">
+                        <animate attributeName="cy" values="55;85;55" dur="2.5s" repeatCount="indefinite"/>
+                    </circle>
+                    <circle cx="65" cy="58" r="3" fill="#e8f4f8" opacity="0.8">
+                        <animate attributeName="cy" values="55;75;55" dur="1.8s" repeatCount="indefinite"/>
+                    </circle>
+                </svg>
+            `,
+            'thunderstorm': `
+                <svg viewBox="0 0 100 100">
+                    <ellipse cx="50" cy="30" rx="28" ry="18" fill="#4a5568"/>
+                    <circle cx="30" cy="25" r="12" fill="#4a5568"/>
+                    <circle cx="65" cy="23" r="10" fill="#4a5568"/>
+                    <polygon points="45,45 55,45 48,60 58,60 40,85 48,62 38,62" fill="#ffd93d">
+                        <animate attributeName="opacity" values="1;0.5;1" dur="0.5s" repeatCount="indefinite"/>
+                    </polygon>
+                </svg>
+            `,
+            'fog': `
+                <svg viewBox="0 0 100 100">
+                    <line x1="20" y1="35" x2="80" y2="35" stroke="#8ba3b8" stroke-width="6" stroke-linecap="round" opacity="0.6">
+                        <animate attributeName="x1" values="20;30;20" dur="3s" repeatCount="indefinite"/>
+                    </line>
+                    <line x1="25" y1="50" x2="75" y2="50" stroke="#8ba3b8" stroke-width="6" stroke-linecap="round" opacity="0.8">
+                        <animate attributeName="x2" values="75;85;75" dur="3s" repeatCount="indefinite"/>
+                    </line>
+                    <line x1="20" y1="65" x2="80" y2="65" stroke="#8ba3b8" stroke-width="6" stroke-linecap="round" opacity="0.6">
+                        <animate attributeName="x1" values="20;15;20" dur="2.5s" repeatCount="indefinite"/>
+                    </line>
+                </svg>
+            `,
+            'wind': `
+                <svg viewBox="0 0 100 100">
+                    <path d="M10 35 Q50 35 60 25 Q70 15 80 25" stroke="#00d4aa" stroke-width="3" fill="none" stroke-linecap="round">
+                        <animate attributeName="d" values="M10 35 Q50 35 60 25 Q70 15 80 25;M10 35 Q50 30 60 20 Q70 10 85 20;M10 35 Q50 35 60 25 Q70 15 80 25" dur="2s" repeatCount="indefinite"/>
+                    </path>
+                    <path d="M10 50 Q60 50 70 45 Q85 40 90 50" stroke="#00d4aa" stroke-width="3" fill="none" stroke-linecap="round">
+                        <animate attributeName="d" values="M10 50 Q60 50 70 45 Q85 40 90 50;M10 50 Q60 55 70 50 Q85 45 95 55;M10 50 Q60 50 70 45 Q85 40 90 50" dur="2.5s" repeatCount="indefinite"/>
+                    </path>
+                    <path d="M10 65 Q40 65 50 60" stroke="#00d4aa" stroke-width="3" fill="none" stroke-linecap="round">
+                        <animate attributeName="d" values="M10 65 Q40 65 50 60;M10 65 Q45 70 55 65;M10 65 Q40 65 50 60" dur="1.8s" repeatCount="indefinite"/>
+                    </path>
+                </svg>
+            `
+        };
+
+        function getWeatherIcon(code, isDay = true) {
+            const codeMap = {
+                0: 'clear',
+                1: 'clear', 2: 'partly-cloudy', 3: 'cloudy',
+                45: 'fog', 48: 'fog',
+                51: 'rain', 53: 'rain', 55: 'rain',
+                56: 'rain', 57: 'rain',
+                61: 'rain', 63: 'rain', 65: 'rain',
+                66: 'rain', 67: 'rain',
+                71: 'snow', 73: 'snow', 75: 'snow',
+                77: 'snow',
+                80: 'rain', 81: 'rain', 82: 'rain',
+                85: 'snow', 86: 'snow',
+                95: 'thunderstorm',
+                96: 'thunderstorm', 99: 'thunderstorm'
+            };
+            return weatherIcons[codeMap[code] || 'clear'] || weatherIcons['clear'];
+        }
+
+        // ==================== Canvas Background Particles ====================
+        class ParticleSystem {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.weatherType = 'clear';
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            setWeather(type) {
+                this.weatherType = type;
+                this.particles = [];
+                this.initParticles();
+            }
+
+            initParticles() {
+                const count = this.getParticleCount();
+                for (let i = 0; i < count; i++) {
+                    this.particles.push(this.createParticle());
+                }
+            }
+
+            getParticleCount() {
+                switch(this.weatherType) {
+                    case 'rain': return 150;
+                    case 'snow': return 100;
+                    case 'cloudy': return 30;
+                    case 'thunderstorm': return 200;
+                    default: return 50;
+                }
+            }
+
+            createParticle() {
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                
+                switch(this.weatherType) {
+                    case 'rain':
+                        return {
+                            x: Math.random() * w,
+                            y: Math.random() * h,
+                            vx: -1,
+                            vy: 8 + Math.random() * 4,
+                            length: 15 + Math.random() * 15,
+                            opacity: 0.3 + Math.random() * 0.4
+                        };
+                    case 'snow':
+                        return {
+                            x: Math.random() * w,
+                            y: Math.random() * h,
+                            vx: Math.sin(Date.now() * 0.001) * 0.5,
+                            vy: 1 + Math.random() * 2,
+                            radius: 2 + Math.random() * 3,
+                            opacity: 0.5 + Math.random() * 0.5,
+                            wobble: Math.random() * Math.PI * 2
+                        };
+                    case 'cloudy':
+                        return {
+                            x: Math.random() * w,
+                            y: Math.random() * h * 0.5,
+                            vx: 0.2 + Math.random() * 0.3,
+                            radius: 50 + Math.random() * 100,
+                            opacity: 0.02 + Math.random() * 0.03
+                        };
+                    case 'thunderstorm':
+                        return {
+                            x: Math.random() * w,
+                            y: Math.random() * h,
+                            vx: -2,
+                            vy: 12 + Math.random() * 5,
+                            length: 20 + Math.random() * 20,
+                            opacity: 0.4 + Math.random() * 0.4
+                        };
+                    default: // clear - floating light particles
+                        return {
+                            x: Math.random() * w,
+                            y: Math.random() * h,
+                            vx: (Math.random() - 0.5) * 0.5,
+                            vy: (Math.random() - 0.5) * 0.5,
+                            radius: 1 + Math.random() * 2,
+                            opacity: 0.1 + Math.random() * 0.3,
+                            pulse: Math.random() * Math.PI * 2
+                        };
+                }
+            }
+
+            update() {
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+
+                this.particles.forEach(p => {
+                    switch(this.weatherType) {
+                        case 'rain':
+                        case 'thunderstorm':
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            if (p.y > h) {
+                                p.y = -p.length;
+                                p.x = Math.random() * w;
+                            }
+                            break;
+                        case 'snow':
+                            p.wobble += 0.02;
+                            p.x += Math.sin(p.wobble) * 0.5;
+                            p.y += p.vy;
+                            if (p.y > h) {
+                                p.y = -10;
+                                p.x = Math.random() * w;
+                            }
+                            break;
+                        case 'cloudy':
+                            p.x += p.vx;
+                            if (p.x > w + p.radius) {
+                                p.x = -p.radius;
+                            }
+                            break;
+                        default:
+                            p.pulse += 0.02;
+                            p.x += p.vx;
+                            p.y += p.vy;
+                            p.opacity = 0.1 + Math.sin(p.pulse) * 0.1;
+                            if (p.x < 0 || p.x > w) p.vx *= -1;
+                            if (p.y < 0 || p.y > h) p.vy *= -1;
+                    }
+                });
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                this.particles.forEach(p => {
+                    switch(this.weatherType) {
+                        case 'rain':
+                        case 'thunderstorm':
+                            const grad = this.ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.length);
+                            grad.addColorStop(0, `rgba(0, 212, 170, 0)`);
+                            grad.addColorStop(1, `rgba(0, 212, 170, ${p.opacity})`);
+                            this.ctx.beginPath();
+                            this.ctx.strokeStyle = grad;
+                            this.ctx.lineWidth = 1.5;
+                            this.ctx.moveTo(p.x, p.y);
+                            this.ctx.lineTo(p.x + p.vx * 2, p.y + p.length);
+                            this.ctx.stroke();
+                            break;
+                        case 'snow':
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                            this.ctx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
+                            this.ctx.fill();
+                            break;
+                        case 'cloudy':
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                            this.ctx.fillStyle = `rgba(200, 210, 220, ${p.opacity})`;
+                            this.ctx.fill();
+                            break;
+                        default:
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                            this.ctx.fillStyle = `rgba(0, 212, 170, ${p.opacity})`;
+                            this.ctx.fill();
+                    }
+                });
+
+                // Lightning flash for thunderstorm
+                if (this.weatherType === 'thunderstorm' && Math.random() < 0.005) {
+                    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                }
+            }
+
+            animate() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // ==================== Weather API ====================
+        let currentUnit = 'celsius';
+        let weatherData = null;
+        let particleSystem = null;
+
+        async function fetchWeather(city) {
+            try {
+                // Geocoding API
+                const geoRes = await fetch(
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+                );
+                const geoData = await geoRes.json();
+                
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error('City not found');
+                }
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+
+                // Weather API
+                const weatherRes = await fetch(
+                    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+                    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
+                    `&hourly=temperature_2m,weather_code` +
+                    `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max` +
+                    `&timezone=auto`
+                );
+                const data = await weatherRes.json();
+
+                weatherData = {
+                    ...data,
+                    location: { name, country, latitude, longitude }
+                };
+
+                updateUI();
+            } catch (error) {
+                console.error('Error fetching weather:', error);
+                alert('City not found. Please try another location.');
+            }
+        }
+
+        function celsiusToFahrenheit(c) {
+            return (c * 9/5) + 32;
+        }
+
+        function formatTemp(temp) {
+            if (currentUnit === 'fahrenheit') {
+                return Math.round(celsiusToFahrenheit(temp));
+            }
+            return Math.round(temp);
+        }
+
+        function getWeatherDescription(code) {
+            const descriptions = {
+                0: 'Clear sky',
+                1: 'Mainly clear',
+                2: 'Partly cloudy',
+                3: 'Overcast',
+                45: 'Fog',
+                48: 'Depositing rime fog',
+                51: 'Light drizzle',
+                53: 'Moderate drizzle',
+                55: 'Dense drizzle',
+                56: 'Light freezing drizzle',
+                57: 'Dense freezing drizzle',
+                61: 'Slight rain',
+                63: 'Moderate rain',
+                65: 'Heavy rain',
+                66: 'Light freezing rain',
+                67: 'Heavy freezing rain',
+                71: 'Slight snow',
+                73: 'Moderate snow',
+                75: 'Heavy snow',
+                77: 'Snow grains',
+                80: 'Slight rain showers',
+                81: 'Moderate rain showers',
+                82: 'Violent rain showers',
+                85: 'Slight snow showers',
+                86: 'Heavy snow showers',
+                95: 'Thunderstorm',
+                96: 'Thunderstorm with slight hail',
+                99: 'Thunderstorm with heavy hail'
+            };
+            return descriptions[code] || 'Unknown';
+        }
+
+        function getWeatherType(code) {
+            if (code === 0 || code === 1) return 'clear';
+            if (code === 2) return 'partly-cloudy';
+            if (code === 3) return 'cloudy';
+            if (code >= 45 && code <= 48) return 'fog';
+            if (code >= 51 && code <= 67) return 'rain';
+            if (code >= 71 && code <= 77) return 'snow';
+            if (code >= 80 && code <= 82) return 'rain';
+            if (code >= 85 && code <= 86) return 'snow';
+            if (code >= 95) return 'thunderstorm';
+            return 'clear';
+        }
+
+        function updateUI() {
+            if (!weatherData) return;
+
+            const { current, daily, hourly, location } = weatherData;
+            const weatherType = getWeatherType(current.weather_code);
+
+            // Update particle system
+            if (particleSystem) {
+                particleSystem.setWeather(weatherType);
+            }
+
+            // Current weather
+            document.getElementById('main-weather-icon').innerHTML = getWeatherIcon(current.weather_code);
+            document.getElementById('main-temp').innerHTML = `${formatTemp(current.temperature_2m)}<span class="temperature-unit">°</span>`;
+            document.getElementById('weather-desc').textContent = getWeatherDescription(current.weather_code);
+            document.getElementById('location-display').querySelector('span').textContent = `${location.name}, ${location.country}`;
+            document.getElementById('feels-like').textContent = `${formatTemp(current.apparent_temperature)}°`;
+            document.getElementById('humidity').textContent = `${current.relative_humidity_2m}%`;
+            document.getElementById('wind-speed').textContent = `${Math.round(current.wind_speed_10m)} km/h`;
+
+            // Sun times
+            const sunrise = new Date(daily.sunrise[0]);
+            const sunset = new Date(daily.sunset[0]);
+            document.getElementById('sunrise').textContent = sunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('sunset').textContent = sunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // UV Index
+            const uvIndex = daily.uv_index_max[0];
+            document.getElementById('uv-index').textContent = Math.round(uvIndex);
+            document.getElementById('uv-level').textContent = uvIndex < 3 ? 'Low' : uvIndex < 6 ? 'Moderate' : uvIndex < 8 ? 'High' : 'Very High';
+
+            // Visibility (estimated based on weather code)
+            const visibility = current.weather_code >= 45 && current.weather_code <= 48 ? 2 : 
+                              current.weather_code >= 51 ? 5 : 10;
+            document.getElementById('visibility').textContent = `${visibility} km`;
+
+            // Hourly forecast (24 hours)
+            const hourlyContainer = document.getElementById('hourly-forecast');
+            hourlyContainer.innerHTML = '';
+            const now = new Date();
+            const currentHour = now.getHours();
+
+            for (let i = 0; i < 24; i++) {
+                const hourIndex = currentHour + i;
+                if (hourIndex >= hourly.time.length) break;
+
+                const time = new Date(hourly.time[hourIndex]);
+                const temp = hourly.temperature_2m[hourIndex];
+                const code = hourly.weather_code[hourIndex];
+
+                const item = document.createElement('div');
+                item.className = 'hourly-item';
+                item.innerHTML = `
+                    <div class="hourly-time">${i === 0 ? 'Now' : time.toLocaleTimeString([], { hour: '2-digit' })}</div>
+                    <div class="hourly-icon">${getWeatherIcon(code)}</div>
+                    <div class="hourly-temp">${formatTemp(temp)}°</div>
+                `;
+                hourlyContainer.appendChild(item);
+            }
+
+            // Daily forecast (7 days)
+            const dailyContainer = document.getElementById('daily-forecast');
+            dailyContainer.innerHTML = '';
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+            for (let i = 0; i < 7 && i < daily.time.length; i++) {
+                const date = new Date(daily.time[i]);
+                const dayName = i === 0 ? 'Today' : days[date.getDay()];
+                const code = daily.weather_code[i];
+                const maxTemp = daily.temperature_2m_max[i];
+                const minTemp = daily.temperature_2m_min[i];
+                const windSpeed = daily.wind_speed_10m_max[i];
+                const precipProb = daily.precipitation_probability_max[i] || 0;
+
+                const item = document.createElement('div');
+                item.className = 'daily-item';
+                item.innerHTML = `
+                    <div class="daily-day">${dayName}</div>
+                    <div class="daily-condition">
+                        <div class="daily-icon">${getWeatherIcon(code)}</div>
+                        <span class="daily-desc">${getWeatherDescription(code)}</span>
+                    </div>
+                    <div class="daily-temps">
+                        <span class="temp-high">${formatTemp(maxTemp)}°</span>
+                        <span class="temp-low">${formatTemp(minTemp)}°</span>
+                    </div>
+                    <div class="daily-details">
+                        <span>${Math.round(windSpeed)} km/h</span>
+                        <span>${precipProb}%</span>
+                    </div>
+                `;
+                dailyContainer.appendChild(item);
+            }
+
+            // Weather alerts (demo)
+            if (current.weather_code >= 95 || current.wind_speed_10m > 50) {
+                document.getElementById('weather-alert').style.display = 'flex';
+                document.getElementById('alert-message').textContent = 
+                    current.weather_code >= 95 ? 'Thunderstorm warning in effect for your area.' :
+                    'High wind advisory: Strong gusts expected.';
+            } else {
+                document.getElementById('weather-alert').style.display = 'none';
+            }
+        }
+
+        // ==================== Initialize ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            createOpeningAnimation();
+            setupButtonAnimations();
+
+            // After opening animation
+            setTimeout(() => {
+                const overlay = document.getElementById('opening-overlay');
+                overlay.classList.add('overlay-fade-out');
+                
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    document.getElementById('app').classList.add('visible');
+                    
+                    // Initialize canvas and particle system
+                    const canvas = document.getElementById('weather-canvas');
+                    particleSystem = new ParticleSystem(canvas);
+                    particleSystem.animate();
+                    
+                    // Fetch initial weather
+                    fetchWeather('London');
+                }, 800);
+            }, 4500);
+
+            // Search functionality
+            const searchBtn = document.getElementById('search-btn');
+            const locationInput = document.getElementById('location-input');
+
+            searchBtn.addEventListener('click', () => {
+                const city = locationInput.value.trim();
+                if (city) fetchWeather(city);
+            });
+
+            locationInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const city = locationInput.value.trim();
+                    if (city) fetchWeather(city);
+                }
+            });
+
+            // Unit toggle
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentUnit = this.dataset.unit === 'celsius' ? 'celsius' : 'fahrenheit';
+                    if (weatherData) updateUI();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
